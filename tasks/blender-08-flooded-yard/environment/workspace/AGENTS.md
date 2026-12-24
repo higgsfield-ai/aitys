@@ -1,0 +1,1 @@
+Use the installed Blender 5.3 and ffmpeg. Use small JPEG contact sheets (under 1280 px, 150 KB) for image tools rather than raw PNGs. Inspect available Cycles devices and enable OptiX for GPU renders. Work in /work. Keep scene resources packed or project-relative. Save the editable scene and render checkpoints early. There is no internet access.
