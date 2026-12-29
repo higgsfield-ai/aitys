@@ -25,9 +25,15 @@ for (const line of require("node:fs").readFileSync(process.argv[1], "utf8").spli
 }
 if (last?.stopReason === "error") {
   const error = last.errorMessage;
-  const playable = ["final.mp4", "deliver/final.mp4"].some(
-    (film) => require("node:child_process").spawnSync("ffprobe", ["-v", "error", film]).status === 0
-  );
+  // Match the verifier's validity check: metadata alone does not establish a decodable film.
+  const playable = ["final.mp4", "deliver/final.mp4"].some((film) => {
+    const probe = require("node:child_process").spawnSync("ffprobe", [
+      "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
+      "stream=nb_read_frames", "-of", "default=nk=1:nw=1", film
+    ], { encoding: "utf8" });
+    const frames = (probe.stdout ?? "").split("\\n")[0];
+    return /^[0-9]+$/.test(frames) && Number(frames) > 1;
+  });
   const badRequest = /^4(00|13|22)\\b|invalid_request_error|flagged_input|content_(filter|policy)|"refusal"/;
   const ownFault = last.rawStopReason === "refusal" || badRequest.test(error);
   const status = parseInt(error) || last.rawStopReason || "no status";
