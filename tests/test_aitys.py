@@ -22,7 +22,16 @@ def agent(tmp_path, **kwargs):
 def shell(tmp_path):
     (tmp_path / ".nvm").mkdir()
     (tmp_path / ".nvm/nvm.sh").write_text('PATH="$HOME/.nvm:$PATH"\npi() { echo "$@" > "$HOME/pi-args"; }\n')
-    (tmp_path / ".nvm/ffprobe").write_text('#!/bin/sh\ngrep -qs playable "$3"\n')
+    (tmp_path / ".nvm/ffprobe").write_text(
+        '#!/bin/sh\n'
+        'for film do :; done\n'
+        'case "$(cat "$film" 2>/dev/null)" in\n'
+        '  playable) echo 10 ;;\n'
+        '  "single frame") echo 1 ;;\n'
+        '  "audio only") : ;;\n'
+        '  *) exit 1 ;;\n'
+        'esac\n'
+    )
     (tmp_path / ".nvm/ffprobe").chmod(0o755)
 
     def execute(command, **kwargs):
@@ -86,6 +95,10 @@ async def test_a_run_that_recovers_from_a_model_error_passes(tmp_path, monkeypat
         ("This request was declined for safety reasons", "refusal", None, False),
         ("Provider finish_reason: content_filter", "content_filter", None, False),
         ("502 Provider returned error", None, ("final.mp4", "half written"), True),
+        ("502 Provider returned error", None, ("final.mp4", "single frame"), True),
+        ("502 Provider returned error", None, ("final.mp4", "audio only"), True),
+        ("429 Rate limit exceeded", None, ("deliver/final.mp4", "single frame"), True),
+        ("429 Rate limit exceeded", None, ("deliver/final.mp4", "audio only"), True),
         ("502 Provider returned error", None, ("final.mp4", "playable"), False),
         ("429 Rate limit exceeded", None, ("final.mp4", "playable"), False),
         ("429 Rate limit exceeded", None, ("deliver/final.mp4", "playable"), False),
